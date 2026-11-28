@@ -46,7 +46,6 @@ const getSingle = async (req, res) => {
 
   res.status(StatusCodes.OK).json(result);
 };
-
 const create = async (req, res) => {
   try {
     const { title, amount } = req.body;
@@ -80,7 +79,6 @@ const create = async (req, res) => {
     throw err;
   }
 };
-
 const deactivate = async (req, res) => {
   try {
     const { id } = req.params;

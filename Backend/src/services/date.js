@@ -33,7 +33,9 @@ function getDateFromPreset(preset) {
 }
 
 function GetFilter(req) {
+  // filter fields
   const date = getDateFromPreset(req.query.date);
+  const active = req.query.active;
 
   const ALLOWED_DATE_FIELDS = {
     createdat: "createdAt",
@@ -47,8 +49,15 @@ function GetFilter(req) {
 
   const dateType = ALLOWED_DATE_FIELDS[rawDateType] || "updatedAt";
   const filter = {};
+
   if (date) {
     filter[dateType] = { $gt: date };
+  }
+  // active field query logic
+  if (active !== "false" && active !== undefined) {
+    filter["active"] = true;
+  } else if (active === "false" && active !== undefined) {
+    filter["active"] = false;
   }
   return filter;
 }

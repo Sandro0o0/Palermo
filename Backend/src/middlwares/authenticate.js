@@ -23,7 +23,7 @@ const authenticate = async (req, res, next) => {
     console.log(req.user);
 
     next();
-  } catch (error) {
+  } catch (err) {
     return next(
       new CustomAPIError("Invalid or expired token", StatusCodes.UNAUTHORIZED),
     );

@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 // import services
 const requirementHandle = require("../services/requirements");
+const { CustomAPIError } = require("../errors");
 
 const productSchema = new mongoose.Schema(
   {
@@ -82,6 +83,10 @@ const productSchema = new mongoose.Schema(
       default: 1,
       min: 0,
     },
+    active: {
+      type: Boolean,
+      default: true,
+    },
   },
   {
     id: false,
@@ -113,14 +118,27 @@ productSchema.statics.findAllWithAvailableAmount = async function (
   limit,
   filter = {},
 ) {
-  const products = await this.find(filter).skip(skip).limit(limit);
+  try {
+    const products = await this.find({ ...filter })
+      .skip(skip)
+      .limit(limit)
+      .populate([
+        {
+          path: "category",
+          select: ["title"],
+        },
+        { path: "requirements.ingredient" },
+      ]);
 
-  return Promise.all(
-    products.map(async (product) => ({
-      ...product.toObject(),
-      availableAmount: await product.getAvailableAmount(),
-    })),
-  );
+    return Promise.all(
+      products.map(async (product) => ({
+        ...product.toObject(),
+        availableAmount: await product.getAvailableAmount(),
+      })),
+    );
+  } catch (err) {
+    throw new CustomAPIError(err.message, 500);
+  }
 };
 // productSchema.statics.saveAvailableAmounts = async function () {
 

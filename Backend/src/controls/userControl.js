@@ -1,7 +1,55 @@
 const CustomAPIError = require("../errors/customAPI.js");
 const User = require("../models/user.js");
 const jwt = require("jsonwebtoken");
+const { GetFilter } = require("../services/date.js");
+const { StatusCodes } = require("http-status-codes");
 
+const getUsers = async (req, res) => {
+  try {
+    const filter = GetFilter(req);
+    console.log(filter);
+    const totalUser = await User.countDocuments(filter);
+
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.max(1, Number(req.query.limit) || 10);
+
+    const skip = (page - 1) * limit;
+    const maxPage = Math.ceil(totalUser / limit);
+
+    const result = await User.find(filter)
+      .limit(limit)
+      .skip(skip)
+      .select("-password");
+
+    res.status(StatusCodes.OK).json({
+      limit,
+      max_page: maxPage,
+      total_User: totalUser,
+      data: result,
+    });
+  } catch (err) {
+    console.log(err);
+    // throw new Error(err);
+  }
+};
+const deactivateUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findOneAndUpdate(
+      { _id: id },
+      { $set: { active: false } },
+      { ReturnDocument: "after", runValidators: true },
+    );
+
+    if (!user) {
+      throw new CustomAPIError("User Not Found", StatusCodes.NOT_FOUND);
+    }
+
+    res.status(StatusCodes.OK).json({ user, message: "User deactivated" });
+  } catch (err) {
+    console.error(err);
+  }
+};
 const register = async (req, res) => {
   // check if body is undefined
   if (!req.body) {
@@ -39,7 +87,6 @@ const register = async (req, res) => {
 
   res.status(201).json(tokens);
 };
-
 const login = async (req, res) => {
   // console.log(req.body);
   const { email, password } = req.body;
@@ -51,7 +98,7 @@ const login = async (req, res) => {
   const getUser = await User.findOne({ email: email });
 
   if (!getUser) {
-    throw new CustomAPIError("User with this email doesnot exist", 404);
+    throw new CustomAPIError("User with this email does not exist", 404);
   }
 
   // Check Password
@@ -67,10 +114,8 @@ const login = async (req, res) => {
     _id: getUser._id,
   };
   const tokens = await getUser.createJwt(userObj);
-  console.log("userObj :" + userObj);
   res.status(200).json(tokens);
 };
-
 const refresh = async (req, res) => {
   try {
     const { refresh } = req.params;
@@ -93,4 +138,4 @@ const refresh = async (req, res) => {
     console.error(err);
   }
 };
-module.exports = { register, login, refresh };
+module.exports = { register, login, refresh, getUsers, deactivateUser };

@@ -34,7 +34,7 @@ const userSchema = new mongoose.Schema(
         message: "{VALUE} does not mathch",
       },
     },
-    isActive: {
+    active: {
       type: Boolean,
       default: true,
     },

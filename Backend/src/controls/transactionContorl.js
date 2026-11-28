@@ -4,7 +4,35 @@ const { StatusCodes } = require("http-status-codes");
 
 // Error
 const { CustomAPIError } = require("../errors/index");
+const { GetFilter } = require("../services/date");
 
+const getAll = async (req, res) => {
+  try {
+    const filter = GetFilter(req);
+    const totalTransaction = await Transaction.countDocuments(filter);
+
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.max(1, Number(req.query.limit) || 10);
+
+    const skip = (page - 1) * limit;
+    const maxPage = Math.ceil(totalTransaction / limit);
+
+    const result = await Transaction.find(filter)
+      .limit(limit)
+      .skip(skip)
+      .populate({ path: "createdBy", select: "username _id role" });
+
+    res.status(StatusCodes.OK).json({
+      limit,
+      max_page: maxPage,
+      total_transaction: totalTransaction,
+      data: result,
+    });
+  } catch (err) {
+    console.log(err);
+    throw new CustomAPIError(err.message, 500);
+  }
+};
 const create = async (req, res) => {
   const { amount, ingredientId, transaction_type } = req.body;
   const user = req.user;
@@ -60,4 +88,4 @@ const create = async (req, res) => {
   });
 };
 
-module.exports = { create };
+module.exports = { create, getAll };

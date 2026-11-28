@@ -1,28 +1,33 @@
 const express = require("express");
 const router = express.Router();
 
-// Permission
+// Permission/Auth
+const authenticate = require("../middlwares/authenticate");
 const { givePermission } = require("../permissions/permision");
 
-// Imports
-const authenticate = require("../middlwares/authenticate");
+// Import Controle
 const {
   create,
   getSingle,
   getAll,
   getLowStock,
+  updateproduct,
+  deactivate,
 } = require("../controls/productControl");
 
 router
   .route("/")
   .post(authenticate, givePermission(["admin", "manager"]), create)
-  .get(authenticate, givePermission(["admin", "manager"]), getAll);
+  .get(getAll);
 
-router
-  .route("/lowstock")
-  .get(authenticate, givePermission(["admin", "manager"]), getLowStock);
+router.route("/lowstock").get(getLowStock);
 router
   .route("/:id")
-  .get(authenticate, givePermission(["admin", "manager"]), getSingle);
+  .get(getSingle)
+  .patch(authenticate, givePermission(["admin", "manager"]), updateproduct);
+
+router
+  .route("/stash/:id")
+  .delete(authenticate, givePermission(["admin", "manager"]), deactivate);
 
 module.exports = router;

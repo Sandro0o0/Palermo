@@ -17,7 +17,9 @@ const requirementsHandle = async (requirements = []) => {
     async (prevPromise, currRequirement) => {
       const prevRequirement = await prevPromise;
 
-      const ingredient = await Ingredient.findById(currRequirement.ingredient);
+      const ingredient = await Ingredient.findOne({
+        _id: currRequirement.ingredient,
+      });
 
       if (!ingredient || !ingredient.active) {
         return undefined;
@@ -35,11 +37,10 @@ const requirementsHandle = async (requirements = []) => {
     Promise.resolve([]),
   );
   if (!ingredientAmounts) {
-    return "N/A";
+    return 0;
   }
 
   const resultObj = {};
-  //=========>
 
   // Product requirement calculate
   ingredientAmounts.forEach((element) => {
